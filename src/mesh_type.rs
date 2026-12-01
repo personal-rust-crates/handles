@@ -1,9 +1,7 @@
 use bevy::{
-    math::{
-        Dir3, Vec2, Vec3,
-        primitives::{Circle, Cuboid, Rectangle, RegularPolygon},
-    },
+    math::{Dir3, Vec2, Vec3},
     mesh::{PlaneMeshBuilder, SphereKind, SphereMeshBuilder},
+    shape::{Circle, Cuboid, Rectangle, RegularPolygon},
 };
 use config::ConfigTag;
 use config::config_tag::ConfigTag;
