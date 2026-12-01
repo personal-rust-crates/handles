@@ -77,5 +77,10 @@
         "RedMaterial": "Red",
         "GreenMaterial": "Green",
         "BlueMaterial": "Blue"
+    },
+    "color_materials": {
+        "RedMaterial": "Red",
+        "GreenMaterial": "Green",
+        "BlueMaterial": "Blue"
     }
 }

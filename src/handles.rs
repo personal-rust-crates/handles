@@ -6,23 +6,28 @@ use bevy::ecs::resource::Resource;
 use bevy::material::AlphaMode;
 use bevy::mesh::Mesh;
 use bevy::pbr::StandardMaterial;
+use bevy::sprite_render::ColorMaterial;
 use bevy::utils::default;
 use std::collections::HashMap;
 use std::hash::Hash;
 
 #[derive(Resource)]
-pub struct Handles<StandardMaterialKey, MeshKey>
+pub struct Handles<MeshKey, StandardMaterialKey, ColorMaterialKey>
 where
-    StandardMaterialKey: ValidKey,
     MeshKey: ValidKey,
+    StandardMaterialKey: ValidKey,
+    ColorMaterialKey: ValidKey,
 {
     pub(crate) standard_materials: HashMap<StandardMaterialKey, Handle<StandardMaterial>>,
+    pub(crate) color_materials: HashMap<ColorMaterialKey, Handle<ColorMaterial>>,
     pub(crate) meshes: HashMap<MeshKey, Handle<Mesh>>,
 }
-impl<StandardMaterialKey, MeshKey> Handles<StandardMaterialKey, MeshKey>
+impl<MeshKey, StandardMaterialKey, ColorMaterialKey>
+    Handles<MeshKey, StandardMaterialKey, ColorMaterialKey>
 where
-    StandardMaterialKey: ValidKey,
     MeshKey: ValidKey,
+    StandardMaterialKey: ValidKey,
+    ColorMaterialKey: ValidKey,
 {
     pub fn mesh(&self, key: &MeshKey) -> Handle<Mesh> {
         self.meshes[key].clone()
@@ -32,10 +37,14 @@ where
         self.standard_materials[key].clone()
     }
 
+    pub fn color_material(&self, key: &ColorMaterialKey) -> Handle<ColorMaterial> {
+        self.color_materials[key].clone()
+    }
+
     pub fn with_standard_materials<ColorKey>(
         &mut self,
         materials_asset: &mut Assets<StandardMaterial>,
-        colors: HashMap<ColorKey, Color>,
+        colors: &HashMap<ColorKey, Color>,
         materials: HashMap<StandardMaterialKey, ColorKey>,
     ) where
         ColorKey: Eq + Hash + Sync + Send + 'static,
@@ -47,17 +56,34 @@ where
 
             self.standard_materials.insert(
                 standard_material_key,
-                materials_asset.add(
-                    // StandardMaterial::from_color(*color)
-                    StandardMaterial {
-                        base_color: *color,
-                        alpha_mode: AlphaMode::Blend,
-                        perceptual_roughness: 0.85,
-                        reflectance: 0.04,
-                        metallic: 0.0,
-                        ..default()
-                    },
-                ),
+                materials_asset.add(StandardMaterial {
+                    base_color: *color,
+                    alpha_mode: AlphaMode::Blend,
+                    perceptual_roughness: 0.85,
+                    reflectance: 0.04,
+                    metallic: 0.0,
+                    ..default()
+                }),
+            );
+        }
+    }
+
+    pub fn with_color_materials<ColorKey>(
+        &mut self,
+        materials_asset: &mut Assets<ColorMaterial>,
+        colors: &HashMap<ColorKey, Color>,
+        materials: HashMap<ColorMaterialKey, ColorKey>,
+    ) where
+        ColorKey: Eq + Hash + Sync + Send + 'static,
+    {
+        for (standard_material_key, color_key) in materials {
+            let Some(color) = colors.get(&color_key) else {
+                continue;
+            };
+
+            self.color_materials.insert(
+                standard_material_key,
+                materials_asset.add(ColorMaterial::from_color(*color)),
             );
         }
     }
@@ -72,15 +98,18 @@ where
         }
     }
 }
-impl<StandardMaterialKey, MeshKey> Default for Handles<StandardMaterialKey, MeshKey>
+impl<MeshKey, StandardMaterialKey, ColorMaterialKey> Default
+    for Handles<MeshKey, StandardMaterialKey, ColorMaterialKey>
 where
-    StandardMaterialKey: ValidKey,
     MeshKey: ValidKey,
+    StandardMaterialKey: ValidKey,
+    ColorMaterialKey: ValidKey,
 {
     fn default() -> Self {
         Self {
-            standard_materials: HashMap::new(),
             meshes: HashMap::new(),
+            standard_materials: HashMap::new(),
+            color_materials: HashMap::new(),
         }
     }
 }

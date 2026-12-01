@@ -15,6 +15,7 @@ mod tests {
         math::{vec2, vec3},
         mesh::Mesh,
         pbr::StandardMaterial,
+        sprite_render::ColorMaterial,
     };
     use config::config_tag::Config;
     use serde::{Deserialize, Serialize};
@@ -45,14 +46,22 @@ mod tests {
         BlueMaterial,
     }
 
-    type HandlesPluginType = HandlesPlugin<ColorKey, MeshKey, StandardMaterialKey>;
+    #[derive(Clone, PartialEq, Eq, Hash, Serialize, Deserialize, Debug)]
+    enum ColorMaterialKey {
+        RedMaterial,
+        GreenMaterial,
+        BlueMaterial,
+    }
+
+    type HandlesPluginType =
+        HandlesPlugin<ColorKey, MeshKey, StandardMaterialKey, ColorMaterialKey>;
     type HandlesConfig = Wrapper<HandlesPluginType>;
-    type HandlesResource = Handles<StandardMaterialKey, MeshKey>;
+    type HandlesResource = Handles<MeshKey, StandardMaterialKey, ColorMaterialKey>;
 
     fn colors() -> HashMap<ColorKey, Color> {
         HashMap::from([
-            (ColorKey::Red, Color::hsla(0.0, 1.0, 1.0, 1.0)),
             (ColorKey::Green, Color::hsla(100.0, 1.0, 1.0, 1.0)),
+            (ColorKey::Red, Color::hsla(0.0, 1.0, 1.0, 1.0)),
             (ColorKey::Blue, Color::hsla(235.0, 1.0, 1.0, 1.0)),
         ])
     }
@@ -103,8 +112,17 @@ mod tests {
             (StandardMaterialKey::BlueMaterial, ColorKey::Blue),
         ])
     }
+
+    fn color_materials() -> HashMap<ColorMaterialKey, ColorKey> {
+        HashMap::from([
+            (ColorMaterialKey::RedMaterial, ColorKey::Red),
+            (ColorMaterialKey::GreenMaterial, ColorKey::Green),
+            (ColorMaterialKey::BlueMaterial, ColorKey::Blue),
+        ])
+    }
+
     fn handles_plugin() -> HandlesPluginType {
-        HandlesPluginType::new(colors(), meshes(), standard_materials())
+        HandlesPluginType::new(colors(), meshes(), standard_materials(), color_materials())
     }
 
     #[test]
@@ -118,13 +136,12 @@ mod tests {
         assert_eq!(actual.colors, expected.colors);
         assert_eq!(actual.meshes, expected.meshes);
         assert_eq!(actual.standard_materials, expected.standard_materials);
+        assert_eq!(actual.color_materials, expected.color_materials);
     }
 
     #[test]
     fn plugin_populates_handles_resource() {
         let mut app = App::new();
-        app.init_resource::<Assets<Mesh>>();
-        app.init_resource::<Assets<StandardMaterial>>();
 
         app.add_plugins(handles_plugin());
         app.update();
